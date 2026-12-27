@@ -104,6 +104,7 @@ API simples semelhante ao PySerial para controle síncrono direto de uma única 
 - `set_stop_bits(bits: int)` — Definir bits de parada (1, 2)
 - `set_flow_control(type: int)` — Definir controle de fluxo (0: Nenhum, 1: Software, 2: Hardware)
 - `set_timeout(timeout_ms: int)` — Definir timeout de leitura em milissegundos (padrão: 1000)
+- `set_dtr_on_open(mode: int)` — Definir tratamento do DTR ao abrir (`-1`: preservar/padrão do sistema, `0`: baixo, `1`: alto; padrão: `-1`)
 - `open() -> bool` — Abrir a porta serial
 - `close()` — Fechar a porta serial
 - `is_open() -> bool` — Verificar se a porta está aberta (realiza teste ativo de conexão)
@@ -129,7 +130,7 @@ Gerenciador assíncrono multi-porta usando threads em segundo plano e sinais. Id
 ##### Métodos
 
 - `list_ports() -> Dictionary` — Igual a `GdSerial.list_ports()`
-- `open(name: String, baud: int, timeout: int, mode: int = 0) -> bool` — Abrir porta; `mode` é opcional e o padrão é `MODE_RAW` (0: raw, 1: linha, 2: delimitador personalizado)
+- `open(name: String, baud: int, timeout: int, mode: int = 0, dtr_on_open: int = -1) -> bool` — Abrir porta; `mode` é opcional e o padrão é `MODE_RAW` (0: raw, 1: linha, 2: delimitador personalizado); `dtr_on_open` é opcional (`-1`: preservar, `0`: baixo, `1`: alto) e define como o DTR é tratado ao abrir, útil para portas seriais virtuais (como pares pty do socat)
 - `open_buffered(...)` — (Obsoleto) use `open` com o argumento opcional `mode`
 - `close(name: String)` — Fechar e parar thread de leitura; emite `port_disconnected`
 - `is_open(name: String) -> bool` — Verificar se uma porta específica está aberta

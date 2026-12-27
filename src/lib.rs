@@ -1,5 +1,8 @@
 use godot::prelude::*;
-use serialport::{DataBits, ErrorKind, FlowControl, Parity, SerialPort, SerialPortType, StopBits};
+use serialport::{
+    DataBits, ErrorKind, FlowControl, Parity, SerialPort, SerialPortBuilder, SerialPortType,
+    StopBits,
+};
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
 use std::sync::{mpsc, Arc, Mutex};
@@ -39,6 +42,30 @@ fn get_usb_device_name(
     format!("USB Serial (VID: 0x{:04X}, PID: 0x{:04X})", vid, pid)
 }
 
+/// Maps a GDScript DTR mode to the serialport `dtr_on_open` option.
+/// `-1` (DTR_PRESERVE) leaves DTR untouched, `0` (DTR_LOW) clears it and `1` (DTR_HIGH) sets it.
+fn dtr_on_open_option(mode: i32) -> Option<bool> {
+    match mode {
+        0 => Some(false),
+        1 => Some(true),
+        _ => None,
+    }
+}
+
+/// Builds a serialport builder with the shared timeout and DTR-on-open settings.
+fn serial_port_builder(
+    path: &str,
+    baud_rate: u32,
+    timeout: Duration,
+    dtr_on_open: Option<bool>,
+) -> SerialPortBuilder {
+    let builder = serialport::new(path, baud_rate).timeout(timeout);
+    match dtr_on_open {
+        Some(state) => builder.dtr_on_open(state),
+        None => builder.preserve_dtr_on_open(),
+    }
+}
+
 struct GdSerialExtension;
 
 #[gdextension]
@@ -57,6 +84,7 @@ pub struct GdSerial {
     parity: Parity,
     flow_control: FlowControl,
     timeout: Duration,
+    dtr_on_open: Option<bool>,
     is_connected: bool, // Track connection state
 }
 
@@ -113,6 +141,15 @@ impl GdSerialManager {
     /// Buffering mode: buffer until a custom delimiter byte (set via set_delimiter)
     #[constant]
     const MODE_CUSTOM_DELIMITER: i64 = 2;
+    /// DTR on open: leave DTR untouched (OS default)
+    #[constant]
+    const DTR_PRESERVE: i64 = -1;
+    /// DTR on open: clear DTR before opening
+    #[constant]
+    const DTR_LOW: i64 = 0;
+    /// DTR on open: set DTR before opening
+    #[constant]
+    const DTR_HIGH: i64 = 1;
 
     #[signal]
     fn data_received(port: GString, data: PackedByteArray);
@@ -267,6 +304,8 @@ impl GdSerialManager {
 
     /// Opens a serial port. The buffering `mode` is optional and defaults to RAW (0).
     /// Use the MODE_* constants (MODE_RAW=0, MODE_LINE_BUFFERED=1, MODE_CUSTOM_DELIMITER=2).
+    /// `dtr_on_open` is optional and defaults to DTR_PRESERVE (-1).
+    /// Use DTR_PRESERVE=-1, DTR_LOW=0 or DTR_HIGH=1.
     #[func]
     pub fn open(
         &mut self,
@@ -274,17 +313,37 @@ impl GdSerialManager {
         baud_rate: i32,
         timeout_ms: i32,
         #[opt(default = GdSerialManager::MODE_RAW as i32)] mode: i32,
+        #[opt(default = GdSerialManager::DTR_PRESERVE as i32)] dtr_on_open: i32,
     ) -> bool {
-        self.open_impl(port_name, baud_rate, timeout_ms, mode)
+        self.open_impl(port_name, baud_rate, timeout_ms, mode, dtr_on_open)
     }
 
-    /// Deprecated: use `open(port, baud, timeout, mode)` instead. Kept for backward compatibility.
+    /// Deprecated: use `open(port, baud, timeout, mode, dtr_on_open)` instead. Kept for backward compatibility.
     #[func]
-    pub fn open_buffered(&mut self, port_name: GString, baud_rate: i32, timeout_ms: i32, mode: i32) -> bool {
-        self.open_impl(port_name, baud_rate, timeout_ms, mode)
+    pub fn open_buffered(
+        &mut self,
+        port_name: GString,
+        baud_rate: i32,
+        timeout_ms: i32,
+        mode: i32,
+    ) -> bool {
+        self.open_impl(
+            port_name,
+            baud_rate,
+            timeout_ms,
+            mode,
+            GdSerialManager::DTR_PRESERVE as i32,
+        )
     }
 
-    fn open_impl(&mut self, port_name: GString, baud_rate: i32, timeout_ms: i32, mode: i32) -> bool {
+    fn open_impl(
+        &mut self,
+        port_name: GString,
+        baud_rate: i32,
+        timeout_ms: i32,
+        mode: i32,
+        dtr_on_open: i32,
+    ) -> bool {
         let port_name_str = port_name.to_string();
         // Close existing instance if any
         self.close(port_name.clone());
@@ -296,8 +355,12 @@ impl GdSerialManager {
             _ => BufferingMode::Raw, // mode 0 and invalid values (default to Raw)
         };
 
-        let builder = serialport::new(&port_name_str, baud_rate as u32)
-            .timeout(Duration::from_millis(timeout_ms as u64));
+        let builder = serial_port_builder(
+            &port_name_str,
+            baud_rate as u32,
+            Duration::from_millis(timeout_ms as u64),
+            dtr_on_open_option(dtr_on_open),
+        );
 
         match builder.open() {
             Ok(port) => {
@@ -571,6 +634,7 @@ impl IRefCounted for GdSerial {
             flow_control: FlowControl::None,
             parity: Parity::None,
             timeout: Duration::from_millis(1000),
+            dtr_on_open: None,
             is_connected: false,
         }
     }
@@ -578,6 +642,16 @@ impl IRefCounted for GdSerial {
 
 #[godot_api]
 impl GdSerial {
+    /// DTR on open: leave DTR untouched (OS default)
+    #[constant]
+    const DTR_PRESERVE: i64 = -1;
+    /// DTR on open: clear DTR before opening
+    #[constant]
+    const DTR_LOW: i64 = 0;
+    /// DTR on open: set DTR before opening
+    #[constant]
+    const DTR_HIGH: i64 = 1;
+
     /// Check if the error indicates a disconnected device
     fn is_disconnection_error(error: &serialport::Error) -> bool {
         match error.kind() {
@@ -785,6 +859,14 @@ impl GdSerial {
         self.timeout = Duration::from_millis(timeout_ms as u64);
     }
 
+    /// Selects how DTR is handled when opening the port:
+    /// DTR_PRESERVE (-1, default) leaves it untouched, DTR_LOW (0) clears it, DTR_HIGH (1) sets it.
+    /// Takes effect the next time `open()` is called.
+    #[func]
+    pub fn set_dtr_on_open(&mut self, mode: i32) {
+        self.dtr_on_open = dtr_on_open_option(mode);
+    }
+
     #[func]
     pub fn open(&mut self) -> bool {
         if self.port_name.is_empty() {
@@ -792,13 +874,17 @@ impl GdSerial {
             return false;
         }
 
-        match serialport::new(&self.port_name, self.baud_rate)
-            .timeout(self.timeout)
-            .data_bits(self.data_bits)
-            .parity(self.parity)
-            .stop_bits(self.stop_bits)
-            .flow_control(self.flow_control)
-            .open()
+        match serial_port_builder(
+            &self.port_name,
+            self.baud_rate,
+            self.timeout,
+            self.dtr_on_open,
+        )
+        .data_bits(self.data_bits)
+        .parity(self.parity)
+        .stop_bits(self.stop_bits)
+        .flow_control(self.flow_control)
+        .open()
         {
             Ok(port) => {
                 self.port = Some(Arc::new(Mutex::new(port)));
@@ -1085,5 +1171,41 @@ impl GdSerial {
         };
 
         clear_result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dtr_mode_maps_to_open_state() {
+        assert_eq!(dtr_on_open_option(-1), None);
+        assert_eq!(dtr_on_open_option(0), Some(false));
+        assert_eq!(dtr_on_open_option(1), Some(true));
+        assert_eq!(dtr_on_open_option(2), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn opens_virtual_serial_port_for_each_dtr_mode() {
+        use serialport::TTYPort;
+        use std::io::Write;
+
+        let (master, mut slave) = TTYPort::pair().expect("create pty pair");
+        let path = slave.name().expect("slave path");
+        slave.set_exclusive(false).expect("release exclusive lock");
+        drop(slave);
+
+        for mode in [None, Some(false), Some(true)] {
+            let mut port = serial_port_builder(&path, 9600, Duration::from_millis(100), mode)
+                .open()
+                .unwrap_or_else(|e| panic!("open with dtr_on_open {:?} failed: {}", mode, e));
+            port.write_all(b"ping")
+                .unwrap_or_else(|e| panic!("write with dtr_on_open {:?} failed: {}", mode, e));
+            assert!(port.name().is_some());
+        }
+
+        drop(master);
     }
 }

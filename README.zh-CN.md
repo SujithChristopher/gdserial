@@ -104,6 +104,7 @@ GdSerial 内置了类参考文档，可在 Godot 内置帮助（F1）中直接�
 - `set_stop_bits(bits: int)` — 设置停止位（1、2）
 - `set_flow_control(type: int)` — 设置流控制（0：无，1：软件，2：硬件）
 - `set_timeout(timeout_ms: int)` — 设置读取超时（毫秒，默认：1000）
+- `set_dtr_on_open(mode: int)` — 设置打开时的 DTR 处理（`-1`：保留/系统默认，`0`：低电平，`1`：高电平；默认：`-1`）
 - `open() -> bool` — 打开串口
 - `close()` — 关闭串口
 - `is_open() -> bool` — 检查端口是否打开（执行主动连接测试）
@@ -129,7 +130,7 @@ GdSerial 内置了类参考文档，可在 Godot 内置帮助（F1）中直接�
 ##### 方法
 
 - `list_ports() -> Dictionary` — 同 `GdSerial.list_ports()`
-- `open(name: String, baud: int, timeout: int, mode: int = 0) -> bool` — 打开端口；`mode` 可选，默认为 `MODE_RAW`（0：RAW，1：行缓冲，2：自定义分隔符）
+- `open(name: String, baud: int, timeout: int, mode: int = 0, dtr_on_open: int = -1) -> bool` — 打开端口；`mode` 可选，默认为 `MODE_RAW`（0：RAW，1：行缓冲，2：自定义分隔符）；`dtr_on_open` 可选（`-1`：保留，`0`：低电平，`1`：高电平），用于设置打开时如何处理 DTR，有助于虚拟串口（例如 socat pty 对）
 - `open_buffered(...)` —（已弃用）请改用带可选 `mode` 参数的 `open`
 - `close(name: String)` — 关闭并停止读取线程，发送 `port_disconnected` 信号
 - `is_open(name: String) -> bool` — 检查指定端口是否打开

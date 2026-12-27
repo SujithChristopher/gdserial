@@ -104,6 +104,7 @@ Simple, PySerial-like API for direct, synchronous control of a single port.
 - `set_stop_bits(bits: int)` - Set stop bits (1, 2)
 - `set_flow_control(type: int)` - Set flow control (0: None, 1: Software, 2: Hardware)
 - `set_timeout(timeout_ms: int)` - Set read timeout in milliseconds (default: 1000)
+- `set_dtr_on_open(mode: int)` - Set DTR handling on open (`-1`: preserve/OS default, `0`: low, `1`: high; default: `-1`)
 - `open() -> bool` - Open the serial port
 - `close()` - Close the serial port
 - `is_open() -> bool` - Check if port is open (performs active connection test)
@@ -129,7 +130,7 @@ Multi-port, asynchronous manager using background threads and signals. Ideal for
 ##### Methods
 
 - `list_ports() -> Dictionary` - Same as `GdSerial.list_ports()`
-- `open(name: String, baud: int, timeout: int, mode: int = 0) -> bool` - Open a port; `mode` is optional and defaults to `MODE_RAW` (0: raw, 1: line-buffered, 2: custom delimiter)
+- `open(name: String, baud: int, timeout: int, mode: int = 0, dtr_on_open: int = -1) -> bool` - Open a port; `mode` is optional and defaults to `MODE_RAW` (0: raw, 1: line-buffered, 2: custom delimiter); `dtr_on_open` is optional (`-1`: preserve, `0`: low, `1`: high) and sets how DTR is handled when the port opens, which helps with virtual serial ports (for example socat pty pairs)
 - `close(name: String)` - Close and stop reader thread
 - `is_open(name: String) -> bool` - Check if a specific port is open
 - `write(name: String, data: PackedByteArray) -> bool` - Write raw bytes to specific port

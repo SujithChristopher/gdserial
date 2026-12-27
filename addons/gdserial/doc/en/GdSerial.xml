@@ -19,6 +19,17 @@
 	</description>
 	<tutorials>
 	</tutorials>
+	<constants>
+		<constant name="DTR_PRESERVE" value="-1">
+			DTR on open: leave DTR untouched (OS default). Used as the default value of [method set_dtr_on_open].
+		</constant>
+		<constant name="DTR_LOW" value="0">
+			DTR on open: clear DTR when opening the port. Some virtual serial ports created with socat need this.
+		</constant>
+		<constant name="DTR_HIGH" value="1">
+			DTR on open: set DTR when opening the port. Some virtual serial ports created with socat need this.
+		</constant>
+	</constants>
 	<methods>
 		<method name="bytes_available">
 			<return type="int" />
@@ -96,6 +107,7 @@
 				- No flow control
 				- Baud rate set by [method set_baud_rate] (default: 9600)
 				- Timeout set by [method set_timeout] (default: 1000ms)
+				- DTR handling set by [method set_dtr_on_open] (default: [constant DTR_PRESERVE])
 
 				You must call [method set_port] with a valid port name before calling this method.
 			</description>
@@ -160,6 +172,22 @@
 				Valid values are 6, 7, or 8. This setting takes effect the next time [method open] is called.
 
 				Default value: 8
+			</description>
+		</method>
+		<method name="set_dtr_on_open">
+			<return type="void" />
+			<param index="0" name="mode" type="int" />
+			<description>
+				Selects how the DTR (Data Terminal Ready) line is handled when opening the port.
+
+				Valid values:
+				- -1 ([constant DTR_PRESERVE]): leave DTR untouched (default)
+				- 0 ([constant DTR_LOW]): clear DTR on open
+				- 1 ([constant DTR_HIGH]): set DTR on open
+
+				Setting DTR explicitly on open can help with virtual serial ports (for example socat pty pairs) and devices that wait for DTR. On virtual ports that do not support modem control lines the setting is applied on a best-effort basis.
+
+				This setting takes effect the next time [method open] is called.
 			</description>
 		</method>
 		<method name="set_parity">
