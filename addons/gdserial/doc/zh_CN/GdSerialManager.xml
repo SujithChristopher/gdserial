@@ -28,6 +28,15 @@
 		<constant name="MODE_CUSTOM_DELIMITER" value="2">
 			缓冲模式：缓冲传入字节，直到收到自定义分隔符字节。通过 [method set_delimiter] 设置分隔符。
 		</constant>
+		<constant name="DTR_PRESERVE" value="-1">
+			打开时的 DTR 处理：不改变 DTR（系统默认）。[param dtr_on_open] 的默认值。
+		</constant>
+		<constant name="DTR_LOW" value="0">
+			打开时的 DTR 处理：打开端口前清除 DTR。某些由 socat 创建的虚拟串口需要此项。
+		</constant>
+		<constant name="DTR_HIGH" value="1">
+			打开时的 DTR 处理：打开端口前设置 DTR。某些由 socat 创建的虚拟串口需要此项。
+		</constant>
 	</constants>
 	<methods>
 		<method name="open">
@@ -36,8 +45,9 @@
 			<param index="1" name="baud_rate" type="int" />
 			<param index="2" name="timeout_ms" type="int" />
 			<param index="3" name="mode" type="int" default="0" />
+			<param index="4" name="dtr_on_open" type="int" default="-1" />
 			<description>
-				打开串口。[param mode] 参数可选，默认为 [constant MODE_RAW]。
+				打开串口。[param mode] 参数可选，默认为 [constant MODE_RAW]。可选参数 [param dtr_on_open] 决定打开时如何处理 DTR：[constant DTR_PRESERVE]（-1，默认）、[constant DTR_LOW]（0）或 [constant DTR_HIGH]（1）。
 
 				成功返回 [code]true[/code]，否则返回 [code]false[/code]。后台读取线程立即启动，数据到达时会发送 [signal data_received] 信号。
 

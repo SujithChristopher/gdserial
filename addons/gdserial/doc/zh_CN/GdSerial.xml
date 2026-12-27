@@ -19,6 +19,17 @@
 	</description>
 	<tutorials>
 	</tutorials>
+	<constants>
+		<constant name="DTR_PRESERVE" value="-1">
+			打开时的 DTR 处理：不改变 DTR（系统默认）。[method set_dtr_on_open] 的默认值。
+		</constant>
+		<constant name="DTR_LOW" value="0">
+			打开时的 DTR 处理：打开端口时清除 DTR。某些由 socat 创建的虚拟串口需要此项。
+		</constant>
+		<constant name="DTR_HIGH" value="1">
+			打开时的 DTR 处理：打开端口时设置 DTR。某些由 socat 创建的虚拟串口需要此项。
+		</constant>
+	</constants>
 	<methods>
 		<method name="bytes_available">
 			<return type="int" />
@@ -160,6 +171,22 @@
 				有效值为 6、7 或 8。此设置在下次调用 [method open] 时生效。
 
 				默认值：8
+			</description>
+		</method>
+		<method name="set_dtr_on_open">
+			<return type="void" />
+			<param index="0" name="mode" type="int" />
+			<description>
+				设置打开端口时如何处理 DTR（Data Terminal Ready）信号线。
+
+				有效值：
+				- -1（[constant DTR_PRESERVE]）：不改变 DTR（默认）
+				- 0（[constant DTR_LOW]）：打开时清除 DTR
+				- 1（[constant DTR_HIGH]）：打开时设置 DTR
+
+				显式设置 DTR 有助于虚拟串口（例如 socat pty 对）以及等待 DTR 的设备。在不支持调制解调器控制线的虚拟端口上，此设置会尽力而为。
+
+				此设置在下次调用 [method open] 时生效。
 			</description>
 		</method>
 		<method name="set_parity">

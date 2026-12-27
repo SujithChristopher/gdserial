@@ -28,6 +28,15 @@
 		<constant name="MODE_CUSTOM_DELIMITER" value="2">
 			Buffering mode: buffer incoming bytes until a custom delimiter byte is received. Set the delimiter via [method set_delimiter].
 		</constant>
+		<constant name="DTR_PRESERVE" value="-1">
+			DTR on open: leave DTR untouched (OS default). Used as the default [param dtr_on_open] value.
+		</constant>
+		<constant name="DTR_LOW" value="0">
+			DTR on open: clear DTR before opening the port. Some virtual serial ports created with socat need this.
+		</constant>
+		<constant name="DTR_HIGH" value="1">
+			DTR on open: set DTR before opening the port. Some virtual serial ports created with socat need this.
+		</constant>
 	</constants>
 	<methods>
 		<method name="open">
@@ -36,8 +45,9 @@
 			<param index="1" name="baud_rate" type="int" />
 			<param index="2" name="timeout_ms" type="int" />
 			<param index="3" name="mode" type="int" default="0" />
+			<param index="4" name="dtr_on_open" type="int" default="-1" />
 			<description>
-				Opens a serial port. The [param mode] parameter is optional and defaults to [constant MODE_RAW].
+				Opens a serial port. The [param mode] parameter is optional and defaults to [constant MODE_RAW]. The optional [param dtr_on_open] parameter selects how DTR is handled on open: [constant DTR_PRESERVE] (-1, default), [constant DTR_LOW] (0) or [constant DTR_HIGH] (1).
 
 				Returns [code]true[/code] if the port was successfully opened, [code]false[/code] otherwise. A background reader thread is started immediately, which will emit [signal data_received] when data arrives.
 

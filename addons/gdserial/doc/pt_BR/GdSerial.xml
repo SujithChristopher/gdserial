@@ -19,6 +19,17 @@
 	</description>
 	<tutorials>
 	</tutorials>
+	<constants>
+		<constant name="DTR_PRESERVE" value="-1">
+			DTR ao abrir: não altera o DTR (padrão do sistema). Valor padrão de [method set_dtr_on_open].
+		</constant>
+		<constant name="DTR_LOW" value="0">
+			DTR ao abrir: limpa o DTR ao abrir a porta. Algumas portas seriais virtuais criadas com socat precisam disso.
+		</constant>
+		<constant name="DTR_HIGH" value="1">
+			DTR ao abrir: ativa o DTR ao abrir a porta. Algumas portas seriais virtuais criadas com socat precisam disso.
+		</constant>
+	</constants>
 	<methods>
 		<method name="bytes_available">
 			<return type="int" />
@@ -160,6 +171,22 @@
 				Valores válidos são 6, 7 ou 8. Esta configuração tem efeito na próxima chamada de [method open].
 
 				Valor padrão: 8
+			</description>
+		</method>
+		<method name="set_dtr_on_open">
+			<return type="void" />
+			<param index="0" name="mode" type="int" />
+			<description>
+				Escolhe como a linha DTR (Data Terminal Ready) é tratada ao abrir a porta.
+
+				Valores válidos:
+				- -1 ([constant DTR_PRESERVE]): não altera o DTR (padrão)
+				- 0 ([constant DTR_LOW]): limpa o DTR ao abrir
+				- 1 ([constant DTR_HIGH]): ativa o DTR ao abrir
+
+				Definir o DTR explicitamente pode ajudar com portas seriais virtuais (por exemplo, pares pty do socat) e dispositivos que esperam pelo DTR. Em portas virtuais sem suporte a linhas de modem o valor é aplicado em modo best-effort.
+
+				Esta configuração tem efeito na próxima chamada de [method open].
 			</description>
 		</method>
 		<method name="set_parity">
